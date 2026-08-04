@@ -1,0 +1,124 @@
+POST http://localhost:8000/api/v1/auth/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "lalehaidib@adaa.gov.sa",
+    "password": "123456"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+###
+POST http://localhost:8000/api/v1/auth/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "lalehaidib@adaa.gov.sa",
+    "password": "123456",
+    "otp_code": "2022"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.global.set("auth_token", response.body.data.access_token);
+%}
+
+
+
+###
+GET http://localhost:8000/api/v1/users
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+###
+GET http://localhost:8000/api/v1/entities/227
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+
+###
+POST http://localhost:8000/api/v1/users/update_user_id_number
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+    "id_number" :  "1046403927"
+
+}
+
+
+###
+POST http://localhost:8000/api/v1/entities/
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+    "first_name":"Ibrahim",
+    "last_name":"El-Sawaf",
+    "id_number": "1111111111",
+    "email":"hema3rafdxxxdddaaa11@gmail.com",
+    "entities":[],
+    "role_id":1,
+    "notes":"ddfdfdf",
+    "expertise_segment":""
+}
+
+###
+POST http://localhost:8000/api/v1/entities/
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+    "name:en":"sadsdsssds",
+    "name:ar":"dsadsssadasdsads",
+    "address:en":"dddd",
+    "address:ar":"sdsdsdsdsssdsds",
+    "shortname:en":"ddd",
+    "shortname:ar":"dddd",
+    "code":"2213",
+    "include_beneficiary_experience":false,
+    "employees_number":1,
+    "first_name":"cccc",
+    "last_name":"ccc",
+    "id_number": "1111111111",
+    "email":"hemasssssssss3rafa@gmail.com",
+    "onboarding_date":"2024-05-28"
+}
+
+
+###
+PATCH  http://localhost:8000/api/v1/entities/227
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+    "name:en":"sadsdsssds",
+    "name:ar":"dsadsssadasdsads",
+    "address:en":"dddd",
+    "address:ar":"sdsdsdsdsssdsds",
+    "id_number": "1111111111",
+    "shortname:en":"ddd",
+    "shortname:ar":"dddd",
+    "onboarding_date":"2024-05-28",
+    "code":"2213",
+    "employees_number":1,
+    "trainings":[],
+    "first_name":"cccc",
+    "last_name":"ccc",
+    "email":"hemasssssssss3rafa@gmail.com",
+    "advisor":{"first_name":"","last_name":"","email":""}}

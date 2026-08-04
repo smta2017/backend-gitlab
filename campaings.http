@@ -1,0 +1,499 @@
+POST http://localhost:8000/api/v1/auth/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "revoke01@adaa.gov.sa",
+    "password": "123456"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+###
+POST http://localhost:8000/api/v1/auth/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "revoke01@adaa.gov.sa",
+    "password": "123456",
+    "otp_code": "2022"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.global.set("auth_token", response.body.data.access_token);
+%}
+
+
+####
+#GET http://adaa/api/v1/campaigns
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+####
+#GET http://adaa/api/v1/campaigns/3
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+####
+#GET http://adaa/api/v1/campaigns/year
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+#
+####
+#GET http://adaa/api/v1/campaigns/3/available_pillars
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+####
+#GET http://adaa/api/v1/campaigns/3/entities
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+####
+#GET http://adaa/api/v1/campaigns/3/entity_users
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+#
+####
+#POST http://adaa/api/v1/campaigns
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+#{
+#    "name:en" : "Campaign 1",
+#    "name:ar" : "الحملة 1",
+#    "start_date" : "2024-04-01",
+#    "end_date" : "2024-12-31",
+#    "self_assessment_duration" : 45,
+#    "assessment_id" : 47
+#}
+#
+#
+####
+#POST http://adaa/api/v1/campaigns/573/entities
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+#{
+#    "entities": [
+#        16
+#    ]
+#}
+#
+####
+#POST http://adaa/api/v1/campaigns/573/assessors
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+#{
+#    "assessors" : [
+#        {
+#            "assessor_type" : 1,
+#            "entity_id" : 16,
+#            "assessor_id" : 1,
+#            "assessment_type" : 1,
+#            "pillars" : [1]
+#        }
+#    ]
+#}
+#
+#
+#
+#
+####
+#POST http://adaa/api/v1/campaigns/573/entity_users
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+#{
+#    "entityusers": [1]
+#}
+#
+#
+####
+DELETE http://localhost:8000/api/v1/campaigns/573/entity_users
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+    "entityusers": [42]
+}
+
+
+####
+#POST http://adaa/api/v1/campaigns/573/induction/16
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+#{
+#    "induction_meeting_date": "2024-04-01",
+#    "induction_meeting_attendees": [12,1]
+#}
+#
+####
+#DELETE http://adaa/api/v1/campaigns/573/remove_entity/16
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+####
+#POST http://adaa/api/v1/campaigns/573/skip_advisor/16
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+#{
+#    "reason": "Reason"
+#}
+#
+#
+####SmtpTransport
+#
+####
+#PATCH http://adaa/api/v1/campaigns/573/extend_assessment_duration/16
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+#{
+#    "self_assessment_end_date": "2024-12-31"
+#}
+#
+#
+#
+####
+GET http://localhost:8000/api/v1/campaigns/sendReminder/591
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+####NOT FOUND
+#
+####
+#GET http://adaa/api/v1/campaigns/create
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+####
+#PUT http://adaa/api/v1/campaigns/{campaign}
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+####
+#DELETE http://adaa/api/v1/campaigns/{campaign}
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+####
+#GET http://adaa/api/v1/campaigns/{campaign}/edit
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+####
+#GET http://adaa/api/v1/campaigns/573/type/1
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+
+
+
+####
+#DELETE http://adaa/api/v1/evidence_entry_files/{evidenceEntryFile}
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+####
+#POST http://adaa/api/v1/evidences/{evidence}/evidence_entry
+#Accept: application/json
+#Content-Type: application/json
+#Authorization: Bearer {{auth_token}}
+#
+
+
+###
+GET http://adaa/api/v1/dashboard/lastSubmittedEntities
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+###
+GET http://adaa/api/v1/entities/183/trainings/export
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+###
+GET http://localhost:8000/api/v1/reports/campaign_scores/571
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+###
+GET http://localhost:8000/api/v1/reports/download/FINAL_CSV/572/183
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+###
+GET http://localhost:8000/api/v1/reports/file/ecEntityReport/572/183
+Accept: application/json
+Content-Type: application/json
+Authorization:
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+###
+GET http://localhost:8000/api/v1/reports/generate/572/183
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+###
+GET http://localhost:8000/api/v1/reports/generateexecutive/572/183
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+###
+GET http://adaa/api/v1/reports/types/572/183
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+###
+GET http://adaa/api/v1/reports/years
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+###
+GET http://adaa/file/final_572_en_7e00f00b42afd0ee27aa350012e977af.xlsx/60d941453b0491587ae774b7fd130850
+
+###
+GET http://localhost:8000/api/v1/reports/generate/572/194
+
+###
+GET http://localhost:8000/api/v1/reports/file/cover/572/194
+
+
+###
+GET http://localhost:8000/api/v1/reports/download/SA_PDF/618/192
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+###
+GET http://localhost:8000/api/v1/assessments
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+###
+GET http://localhost:8000/api/v1/campaigns?page=1&per_page=25&sort=desc
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+###
+POST http://localhost:8000/api/v1/campaigns/572/cancel
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+###
+GET http://localhost:8000//api/v1/entities/availableEntities?page=1&with_last_campaignt=true&per_page=111125&campaign_id=653
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+
+
+
+###
+POST http://localhost:8000/api/v1/assessments
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+    "name:ar": "اسم",
+    "name:en": "name",
+    "pillars": [
+        {
+            "name:en": "name pillar",
+            "name:ar": "اسم",
+            "description:en": "description pillar",
+            "description:ar": "وصف",
+            "sections": [
+                {
+                    "name:en": "name section",
+                    "name:ar": "اسم",
+                    "description:en": "description section",
+                    "description:ar": "وصف",
+                    "questions": [
+                        {
+                            "title:en": "title question",
+                            "title:ar": "عنوان",
+                            "question:en": "text question",
+                            "question:ar": "تص",
+                            "description:en": "description question",
+                            "description:ar": "وصف",
+                            "weight": 1
+                        }
+                    ]
+                }
+            ],
+            "evidences": []
+        }
+    ]
+}
+
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.global.set("assessment_id", response.body.data.id);
+%}
+
+
+###
+GET http://localhost:8000/api/v1/assessments/51/details
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+
+###
+DELETE http://localhost:8000/api/v1/users/582
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+###
+PATCH http://localhost:8000/api/v1/users/604/activate
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+

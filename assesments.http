@@ -1,0 +1,212 @@
+POST http://localhost:8000/api/v1/auth/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "revoke01@adaa.gov.sa",
+    "password": "123456"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+###
+POST http://localhost:8000/api/v1/auth/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "revoke01@adaa.gov.sa",
+    "password": "123456",
+    "otp_code": "2022"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.global.set("auth_token", response.body.data.access_token);
+%}
+
+###
+
+GET http://localhost:8000/api/v1/assessments
+Accept: application/json
+Authorization: Bearer {{auth_token}}
+
+###
+POST http://localhost:8000/api/v1/assessments
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+    "name:ar": "اسم",
+    "name:en": "name",
+    "pillars": [
+        {
+            "name:en": "name pillar",
+            "name:ar": "اسم",
+            "description:en": "description pillar",
+            "description:ar": "وصف",
+            "sections": [
+                {
+                    "name:en": "name section",
+                    "name:ar": "اسم",
+                    "description:en": "description section",
+                    "description:ar": "وصف",
+                    "questions": [
+                        {
+                            "title:en": "title question",
+                            "title:ar": "عنوان",
+                            "question:en": "text question",
+                            "question:ar": "تص",
+                            "description:en": "description question",
+                            "description:ar": "وصف",
+                            "weight": 1
+                        }
+                    ]
+                }
+            ],
+            "evidences": []
+        }
+    ]
+}
+
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.global.set("assessment_id", response.body.data.id);
+%}
+
+
+###
+PUT http://localhost:8000/api/v1/assessments/{{assessment_id}}
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+    "name:ar": "اسم",
+    "name:en": "name",
+    "pillars": [
+        {
+            "name:en": "name pillar",
+            "name:ar": "اسم",
+            "description:en": "description pillar",
+            "description:ar": "وصف",
+            "sections": [
+                {
+                    "name:en": "name section",
+                    "name:ar": "اسم",
+                    "description:en": "description section",
+                    "description:ar": "وصف",
+                    "questions": [
+                        {
+                            "title:en": "title question",
+                            "title:ar": "عنوان",
+                            "question:en": "text question",
+                            "question:ar": "تص",
+                            "description:en": "description question",
+                            "description:ar": "وصف",
+                            "weight": 1
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
+
+###
+POST http://localhost:8000/api/v1/assessments/{{assessment_id}}/saveRating
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+    "campaign_id": 669,
+    "entity_id": 198,
+    "exit": "ddd",
+    "ratings": {
+        "1": 5
+    }
+
+}
+
+
+###
+POST http://localhost:8000/api/v1/assessments/ecsaveRating
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+    "exit": "dddd",
+    "ratings": {
+        "1": 5
+    }
+}
+
+###
+GET http://localhost:8000/api/v1/assessments/ecview
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+###
+GET http://localhost:8000/api/v1/assessments/types
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+###
+GET http://localhost:8000/api/v1/assessments/{{assessment_id}}?campaign_id=3&entity_id=2
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+###
+GET http://localhost:8000/api/v1/assessments/{{assessment_id}}/details
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+###
+GET http://localhost:8000/api/v1/assessments/{{assessment_id}}/exportjson?campaign_id=3&entity_id=2
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+###
+GET http://localhost:8000/api/v1/assessments/{{assessment_id}}/pillars
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+
+###
+DELETE http://localhost:8000/api/v1/assessments/{{assessment_id}}
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+
+###
+GET http://localhost:8000/api/v1/assessments/create
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+###
+GET http://localhost:8000/api/v1/assessments/{{assessment_id}}/edit
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}

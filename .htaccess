@@ -1,0 +1,3 @@
+ServerSignature Off
+ServerTokens Prod
+Header always unset X-Powered-By

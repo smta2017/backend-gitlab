@@ -1,0 +1,431 @@
+# GitLab CI/CD MA Develop
+variables:
+  APP_IMAGE: "$CI_REGISTRY_IMAGE/app"
+  QUEUE_IMAGE: "$CI_REGISTRY_IMAGE/queue"
+
+stages:
+  - build
+  - deploy
+
+# Build Development (App + Queue)
+build-dev:
+  stage: build
+  tags:
+    - runner01
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    # Pull existing images for cache
+    - docker pull $APP_IMAGE:dev-latest || true
+    - docker pull $QUEUE_IMAGE:dev-latest || true
+    - docker pull $APP_IMAGE:stg-latest || true
+    - docker pull $QUEUE_IMAGE:stg-latest || true
+  script:
+    # Create backups from current latest
+    - |
+      if docker pull $APP_IMAGE:dev-latest 2>/dev/null; then
+        docker tag $APP_IMAGE:dev-latest $APP_IMAGE:dev-backup
+      fi
+    - |
+      if docker pull $QUEUE_IMAGE:dev-latest 2>/dev/null; then
+        docker tag $QUEUE_IMAGE:dev-latest $QUEUE_IMAGE:dev-backup
+      fi
+    
+    # Build app image
+    - |
+      docker build \
+        --target development \
+        --cache-from $APP_IMAGE:dev-latest \
+        --cache-from $APP_IMAGE:stg-latest \
+        -t $APP_IMAGE:dev-latest \
+        -t $APP_IMAGE:dev-$CI_PIPELINE_ID \
+        -f Dockerfile .
+    
+    # Build queue image (shares base layers with app)
+    - |
+      docker build \
+        --target development \
+        --cache-from $QUEUE_IMAGE:dev-latest \
+        --cache-from $QUEUE_IMAGE:stg-latest \
+        --cache-from $APP_IMAGE:dev-latest \
+        -t $QUEUE_IMAGE:dev-latest \
+        -t $QUEUE_IMAGE:dev-$CI_PIPELINE_ID \
+        -f Dockerfile.queue .
+    
+    # Push all images: app + queue (latest, backup, pipeline)
+    - docker push $APP_IMAGE:dev-latest
+    - docker push $APP_IMAGE:dev-backup
+    - docker push $APP_IMAGE:dev-$CI_PIPELINE_ID
+    - docker push $QUEUE_IMAGE:dev-latest
+    - docker push $QUEUE_IMAGE:dev-backup
+    - docker push $QUEUE_IMAGE:dev-$CI_PIPELINE_ID
+    
+    # Clean runner - keep only current builds
+    - docker images $APP_IMAGE --format "{{.Repository}}:{{.Tag}}" | grep -v "dev-latest" | xargs docker rmi || true
+    - docker images $QUEUE_IMAGE --format "{{.Repository}}:{{.Tag}}" | grep -v "dev-latest" | xargs docker rmi || true
+    - docker system prune -f
+    
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "develop"'
+
+# Build Staging (App + Queue)
+build-stg:
+  stage: build
+  tags:
+    - runner01
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker pull $APP_IMAGE:stg-latest || true
+    - docker pull $QUEUE_IMAGE:stg-latest || true
+    - docker pull $APP_IMAGE:dev-latest || true
+    - docker pull $QUEUE_IMAGE:dev-latest || true
+  script:
+    # Create backups
+    - |
+      if docker pull $APP_IMAGE:stg-latest 2>/dev/null; then
+        docker tag $APP_IMAGE:stg-latest $APP_IMAGE:stg-backup
+      fi
+    - |
+      if docker pull $QUEUE_IMAGE:stg-latest 2>/dev/null; then
+        docker tag $QUEUE_IMAGE:stg-latest $QUEUE_IMAGE:stg-backup
+      fi
+    
+    # Build app image
+    - |
+      docker build \
+      --target staging \
+      --cache-from $APP_IMAGE:stg-latest \
+      --cache-from $APP_IMAGE:dev-latest \
+      -t $APP_IMAGE:stg-latest \
+      -t $APP_IMAGE:stg-$CI_PIPELINE_ID \
+      -f Dockerfile .
+
+    
+    # Build queue image
+    - |
+      docker build \
+        --target staging \
+        --cache-from $QUEUE_IMAGE:stg-latest \
+        --cache-from $QUEUE_IMAGE:dev-latest \
+        --cache-from $APP_IMAGE:stg-latest \
+        -t $QUEUE_IMAGE:stg-latest \
+        -t $QUEUE_IMAGE:stg-$CI_PIPELINE_ID \
+        -f Dockerfile.queue .
+
+    
+    # Push all images
+    - docker push $APP_IMAGE:stg-latest
+    - docker push $APP_IMAGE:stg-backup
+    - docker push $APP_IMAGE:stg-$CI_PIPELINE_ID
+    - docker push $QUEUE_IMAGE:stg-latest
+    - docker push $QUEUE_IMAGE:stg-backup
+    - docker push $QUEUE_IMAGE:stg-$CI_PIPELINE_ID
+    
+    # Clean runner
+    - docker images $APP_IMAGE --format "{{.Repository}}:{{.Tag}}" | grep -v "stg-latest" | xargs docker rmi || true
+    - docker images $QUEUE_IMAGE --format "{{.Repository}}:{{.Tag}}" | grep -v "stg-latest" | xargs docker rmi || true
+    - docker system prune -f
+    
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "staging"'
+
+# Build Production (App + Queue)
+build-prod:
+  stage: build
+  tags:
+    - runner01
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker pull $APP_IMAGE:latest || true
+    - docker pull $QUEUE_IMAGE:latest || true
+    - docker pull $APP_IMAGE:dev-latest || true
+    - docker pull $QUEUE_IMAGE:dev-latest || true
+  script:
+    # Create backups
+    - |
+      if docker pull $APP_IMAGE:latest 2>/dev/null; then
+        docker tag $APP_IMAGE:latest $APP_IMAGE:prod-backup
+      fi
+    - |
+      if docker pull $QUEUE_IMAGE:latest 2>/dev/null; then
+        docker tag $QUEUE_IMAGE:latest $QUEUE_IMAGE:prod-backup
+      fi
+    
+    # Build app image
+    - |
+      docker build \
+        --target production \
+        --cache-from $APP_IMAGE:latest \
+        --cache-from $APP_IMAGE:dev-latest \
+        -t $APP_IMAGE:latest \
+        -t $APP_IMAGE:prod-$CI_PIPELINE_ID \
+        -f Dockerfile .
+    
+    # Build queue image
+    - |
+      docker build \
+        --target production \
+        --cache-from $QUEUE_IMAGE:latest \
+        --cache-from $QUEUE_IMAGE:dev-latest \
+        --cache-from $APP_IMAGE:latest \
+        -t $QUEUE_IMAGE:latest \
+        -t $QUEUE_IMAGE:prod-$CI_PIPELINE_ID \
+        -f Dockerfile.queue .
+    
+    # Push all images
+    - docker push $APP_IMAGE:latest
+    - docker push $APP_IMAGE:prod-backup
+    - docker push $APP_IMAGE:prod-$CI_PIPELINE_ID
+    - docker push $QUEUE_IMAGE:latest
+    - docker push $QUEUE_IMAGE:prod-backup
+    - docker push $QUEUE_IMAGE:prod-$CI_PIPELINE_ID
+    
+    # Clean runner
+    - docker images $APP_IMAGE --format "{{.Repository}}:{{.Tag}}" | grep -v "latest" | xargs docker rmi || true
+    - docker images $QUEUE_IMAGE --format "{{.Repository}}:{{.Tag}}" | grep -v "latest" | xargs docker rmi || true
+    - docker system prune -f
+    
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "main"'
+      when: manual
+
+# Deploy Development (Docker Compose)
+deploy-dev:
+  stage: deploy
+  image: registry.adaa.gov.sa/general-images/alpine:latest
+  before_script:
+    - eval $(ssh-agent -s)
+    - echo "$SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H $DEV_HOST >> ~/.ssh/known_hosts
+  script:
+    - echo "Deploying ma-backend dev with Docker Compose"
+    - |
+      ssh $DEPLOY_USER@$DEV_HOST "
+        export APP_IMAGE=$APP_IMAGE:dev-latest
+        export QUEUE_IMAGE=$QUEUE_IMAGE:dev-latest
+        export CONTAINER_ENV=development
+        
+        # Login and pull latest images
+        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY && \
+        docker pull \$APP_IMAGE && \
+        docker pull \$QUEUE_IMAGE && \
+        docker compose -f docker-compose.yml down || true && \
+        docker compose -f docker-compose.yml up -d && \
+        docker system prune -f
+      "
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "develop"'
+
+# Deploy Staging (Docker Compose)
+deploy-stg:
+  stage: deploy
+  image: registry.adaa.gov.sa/general-images/alpine:latest
+  before_script:
+    - eval $(ssh-agent -s)
+    - echo "$SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H $STG_HOST >> ~/.ssh/known_hosts
+  script:
+    - echo "Deploying ma-backend staging with Docker Compose"
+    - |
+      ssh $DEPLOY_USER@$STG_HOST "
+        # Set environment variables for docker-compose
+        export APP_IMAGE=$APP_IMAGE:stg-latest
+        export QUEUE_IMAGE=$QUEUE_IMAGE:stg-latest
+        export CONTAINER_ENV=staging
+        
+        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY && \
+        docker pull \$APP_IMAGE && \
+        docker pull \$QUEUE_IMAGE && \
+        docker compose -f docker-compose.yml down || true && \
+        docker compose -f docker-compose.yml up -d && \
+        docker system prune -f
+      "
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "staging"'
+
+# Deploy Production (Docker Compose)
+deploy-prod:
+  stage: deploy
+  image: registry.adaa.gov.sa/general-images/alpine:latest
+  before_script:
+    - eval $(ssh-agent -s)
+    - echo "$SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H $PROD_1_HOST >> ~/.ssh/known_hosts
+    - ssh-keyscan -H $PROD_2_HOST >> ~/.ssh/known_hosts
+  script:
+    - echo "Deploying ma-backend to First Production Server ... (17)"
+    - |
+      ssh $DEPLOY_USER@$PROD_1_HOST "
+        # Set environment variables for docker-compose
+        export APP_IMAGE=$APP_IMAGE:latest
+        export QUEUE_IMAGE=$QUEUE_IMAGE:latest
+        export CONTAINER_ENV=production
+        
+        # Login and pull latest images
+        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY && \
+        docker pull \$APP_IMAGE && \
+        docker pull \$QUEUE_IMAGE && \
+        
+        # Deploy using docker-compose
+        docker-compose -f docker-compose.yml down || true && \
+        docker-compose -f docker-compose.yml up -d && \
+        
+        # Cleanup
+        docker system prune -f
+      "
+    - echo "Waiting 30 seconds before deploying  ma-backend to Production Server 18..."
+    - sleep 30
+    
+    - echo "Deploying ma-backend to Second Production Server ... (18)"
+    - |
+      ssh $DEPLOY_USER@$PROD_2_HOST "
+        # Set environment variables for docker-compose
+        export APP_IMAGE=$APP_IMAGE:latest
+        export QUEUE_IMAGE=$QUEUE_IMAGE:latest
+        export CONTAINER_ENV=production
+        
+        # Login and pull latest images
+        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY && \
+        docker pull \$APP_IMAGE && \
+        docker pull \$QUEUE_IMAGE && \
+        
+        # Deploy using docker-compose
+        docker-compose -f docker-compose.yml down || true && \
+        docker-compose -f docker-compose.yml up -d && \
+        
+        # Cleanup
+        docker system prune -f
+      "
+    - echo "Successfully deployed to both production servers!"
+
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "main"'
+      when: manual
+
+# Rollback to backup version
+rollback:
+  stage: deploy
+  image: registry.adaa.gov.sa/general-images/alpine:latest
+  before_script:
+    - eval $(ssh-agent -s)
+    - echo "$SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    
+    # Set environment-specific variables
+    - |
+      if [ "$CI_COMMIT_REF_NAME" = "main" ]; then
+        export TAG="prod"
+        ssh-keyscan -H $PROD_1_HOST >> ~/.ssh/known_hosts
+        ssh-keyscan -H $PROD_2_HOST >> ~/.ssh/known_hosts
+      elif [ "$CI_COMMIT_REF_NAME" = "staging" ]; then
+        export TAG="stg"
+        ssh-keyscan -H $STG_HOST >> ~/.ssh/known_hosts
+      else
+        export TAG="dev"
+        ssh-keyscan -H $DEV_HOST >> ~/.ssh/known_hosts
+      fi
+      
+  script:
+    - echo "Rolling back ma-backend to backup version"
+    
+    # Handle production rollback (both servers)
+    - |
+      if [ "$CI_COMMIT_REF_NAME" = "main" ]; then
+        echo "Rolling back Production Server 1 (17)..."
+        ssh $DEPLOY_USER@$PROD_1_HOST "
+          # Set backup images for rollback
+          export APP_IMAGE=$APP_IMAGE:$TAG-backup
+          export QUEUE_IMAGE=$QUEUE_IMAGE:$TAG-backup
+          export CONTAINER_ENV=rollback
+          
+          # Login and pull backup images
+          echo 'Logging into registry...' && \
+          docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY && \
+          echo 'Pulling backup app image...' && \
+          docker pull \$APP_IMAGE && \
+          echo 'Pulling backup queue image...' && \
+          docker pull \$QUEUE_IMAGE && \
+          
+          # Rollback using docker-compose
+          echo 'Stopping current containers...' && \
+          docker-compose -f docker-compose.yml down && \
+          echo 'Starting backup containers...' && \
+          docker-compose -f docker-compose.yml up -d && \
+          
+          # Verify rollback
+          echo 'Verifying rollback...' && \
+          docker-compose -f docker-compose.yml ps
+        " || exit 1
+        
+        echo "Waiting 30 seconds before rolling back Server 2..."
+        sleep 30
+        
+        echo "Rolling back Production Server 2 (18)..."
+        ssh $DEPLOY_USER@$PROD_2_HOST "
+          # Set backup images for rollback
+          export APP_IMAGE=$APP_IMAGE:$TAG-backup
+          export QUEUE_IMAGE=$QUEUE_IMAGE:$TAG-backup
+          export CONTAINER_ENV=rollback
+          
+          # Login and pull backup images
+          echo 'Logging into registry...' && \
+          docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY && \
+          echo 'Pulling backup app image...' && \
+          docker pull \$APP_IMAGE && \
+          echo 'Pulling backup queue image...' && \
+          docker pull \$QUEUE_IMAGE && \
+          
+          # Rollback using docker-compose
+          echo 'Stopping current containers...' && \
+          docker-compose -f docker-compose.yml down && \
+          echo 'Starting backup containers...' && \
+          docker-compose -f docker-compose.yml up -d && \
+          
+          # Verify rollback
+          echo 'Verifying rollback...' && \
+          docker-compose -f docker-compose.yml ps
+        " || exit 1
+        
+        echo "Successfully rolled back both production servers!"
+        
+      else
+        # Handle staging/dev rollback (single server)
+        if [ "$CI_COMMIT_REF_NAME" = "staging" ]; then
+          TARGET_HOST=$STG_HOST
+          echo "Rolling back Staging Server..."
+        else
+          TARGET_HOST=$DEV_HOST
+          echo "Rolling back Development Server..."
+        fi
+        
+        ssh $DEPLOY_USER@$TARGET_HOST "
+          # Set backup images for rollback
+          export APP_IMAGE=$APP_IMAGE:$TAG-backup
+          export QUEUE_IMAGE=$QUEUE_IMAGE:$TAG-backup
+          export CONTAINER_ENV=rollback
+          
+          # Login and pull backup images
+          echo 'Logging into registry...' && \
+          docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY && \
+          echo 'Pulling backup images...' && \
+          docker pull \$APP_IMAGE && \
+          docker pull \$QUEUE_IMAGE && \
+          
+          # Rollback using docker-compose
+          echo 'Rolling back to backup version...' && \
+          docker-compose -f docker-compose.yml down && \
+          docker-compose -f docker-compose.yml up -d && \
+          
+          # Verify rollback
+          docker-compose -f docker-compose.yml ps
+        " || exit 1
+        
+        echo "Successfully rolled back to backup version!"
+      fi
+
+  environment:
+    name: $CI_COMMIT_REF_NAME
+  rules:
+    - when: manual

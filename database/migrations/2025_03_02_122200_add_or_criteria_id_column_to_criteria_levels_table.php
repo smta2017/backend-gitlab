@@ -1,0 +1,32 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        if (!Schema::hasColumn('CRITERIA_LEVELS', 'OR_CRITERIA_ID')) {
+            Schema::table('CRITERIA_LEVELS', function (Blueprint $table) {
+                $table->integer('OR_CRITERIA_ID')->nullable()->after('LEVEL_ID');
+            });
+        }
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('CRITERIA_LEVELS', function (Blueprint $table) {
+            if (Schema::hasColumn('CRITERIA_LEVELS', 'OR_CRITERIA_ID')) {
+                $table->dropColumn('OR_CRITERIA_ID');
+            }
+        });
+    }
+};

@@ -1,0 +1,11 @@
+.git
+node_modules
+vendor
+storage/logs
+*.sql
+*.tar.gz
+*.http
+*.md
+docker-compose*
+.env.production
+.env.develop
